@@ -39,7 +39,7 @@ function extractLeadingPrefixes(text: string) {
   const rx = /^(?:\s*)((re|r|fwd?|fw)\.?\s*(?:(?:\(|\[)\s*\d+\s*(?:\)|\]))?\s*[:-]?)\s*/i;
   while (true) {
     const m = s.match(rx);
-    if (!m) break;
+    if (!m?.[2]) break;
     const [fullMatch, , baseToken] = m; // baseToken is the base token (re, r, fwd, fw)
     tokens.push(baseToken);
     s = s.slice(fullMatch.length);

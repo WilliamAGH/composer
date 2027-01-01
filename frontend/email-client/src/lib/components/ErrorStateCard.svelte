@@ -1,4 +1,5 @@
-<script>
+<script lang="ts">
+  // @ts-check
   import { createEventDispatcher } from 'svelte';
   import { AlertTriangle } from 'lucide-svelte';
 
@@ -9,13 +10,13 @@
   export let icon = AlertTriangle;
   export let size = 'default'; // "default" | "compact"
   export let primaryLabel = '';
-  export let primaryVariant = 'primary';
-  export let primaryIcon = null;
+  export let primaryVariant: keyof typeof variantClassMap = 'primary';
+  export let primaryIcon: typeof AlertTriangle | null = null;
   export let secondaryLabel = '';
-  export let secondaryVariant = 'ghost';
-  export let secondaryIcon = null;
+  export let secondaryVariant: keyof typeof variantClassMap = 'ghost';
+  export let secondaryIcon: typeof AlertTriangle | null = null;
 
-  const dispatch = createEventDispatcher();
+  const dispatch = createEventDispatcher<{ primary: null; secondary: null }>();
 
   const variantClassMap = {
     primary: 'btn--primary',
@@ -27,7 +28,7 @@
   $: primaryClass = `btn ${variantClassMap[primaryVariant] || variantClassMap.primary}`;
   $: secondaryClass = `btn ${variantClassMap[secondaryVariant] || variantClassMap.ghost}`;
 
-  function emit(action) {
+  function emit(action: 'primary' | 'secondary') {
     dispatch(action);
   }
 </script>

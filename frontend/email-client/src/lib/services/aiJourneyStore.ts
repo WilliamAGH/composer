@@ -105,9 +105,11 @@ export function createAiJourneyStore(): AiJourneyStore {
     overlay.update((state) => {
       if (state.token !== token) return state;
       const completed = new Set(state.completed);
-      const index = JOURNEY_ORDER.indexOf(phase);
-      if (index === -1) return state;
-      for (let i = 0; i < index; i++) completed.add(JOURNEY_ORDER[i]);
+      if (!JOURNEY_ORDER.includes(phase)) return state;
+      for (const earlierPhase of JOURNEY_ORDER) {
+        if (earlierPhase === phase) break;
+        completed.add(earlierPhase);
+      }
       return { ...state, completed, activeStepId: phase };
     });
   }

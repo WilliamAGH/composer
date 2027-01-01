@@ -108,16 +108,7 @@ const EmailRenderer = (() => {
         enforceSafeExternalLinks(iframe);
       };
 
-      const fullHtml = buildIframeDocument(htmlString);
-      if ("srcdoc" in iframe) {
-        iframe.srcdoc = fullHtml;
-      } else {
-        const iframeDoc =
-          iframe.contentDocument || iframe.contentWindow.document;
-        iframeDoc.open();
-        iframeDoc.write(fullHtml);
-        iframeDoc.close();
-      }
+      iframe.srcdoc = buildIframeDocument(htmlString);
 
       // Kick off autosize immediately and then again on readiness
       scheduleIframeAutosize(iframe);
@@ -131,6 +122,7 @@ const EmailRenderer = (() => {
     }
   }
 
+  /** @param {HTMLIFrameElement} iframe @param {() => void} handleReady */
   function attachContentReadyListener(iframe, handleReady) {
     try {
       const iframeDoc =
@@ -160,6 +152,7 @@ const EmailRenderer = (() => {
 
   /**
    * Build complete HTML document for iframe with security headers and styling.
+   * @param {string} bodyContent
    */
   function buildIframeDocument(bodyContent) {
     // NOTE: frame-ancestors cannot be enforced from a meta tag, so it is intentionally omitted.
@@ -258,6 +251,7 @@ const EmailRenderer = (() => {
         `;
   }
 
+  /** @param {HTMLIFrameElement} iframe */
   function scheduleIframeAutosize(iframe) {
     if (!iframe) return;
     const adjust = () => resizeIframeToContent(iframe);
@@ -271,6 +265,7 @@ const EmailRenderer = (() => {
     bindIframeMutationObserver(iframe, adjust);
   }
 
+  /** @param {HTMLIFrameElement} iframe */
   function resizeIframeToContent(iframe) {
     try {
       const doc = iframe.contentDocument || iframe.contentWindow?.document;
@@ -284,19 +279,18 @@ const EmailRenderer = (() => {
         body?.offsetHeight,
         html?.scrollHeight,
         html?.offsetHeight,
-      ].filter((value) => typeof value === "number" && !Number.isNaN(value));
+      ].filter((height) => typeof height === "number" && !Number.isNaN(height));
 
       // Fallback measurement for absolutely-positioned content: compute max element bottom
       let maxBottom = 0;
       try {
-        if (body?.getElementsByTagName) {
-          const els = body.getElementsByTagName("*");
-          const limit = Math.min(els.length, MAX_ELEMENTS_FOR_SIZING);
-          for (let i = 0; i < limit; i++) {
-            const el = els[i];
-            const rect = el.getBoundingClientRect
-              ? el.getBoundingClientRect()
-              : null;
+        if (body) {
+          const elements = body.getElementsByTagName("*");
+          const limit = Math.min(elements.length, MAX_ELEMENTS_FOR_SIZING);
+          for (let index = 0; index < limit; index++) {
+            const element = elements.item(index);
+            if (!element) throw new Error("An email element disappeared during sizing.");
+            const rect = element.getBoundingClientRect ? element.getBoundingClientRect() : null;
             if (rect && Number.isFinite(rect.bottom)) {
               if (rect.bottom > maxBottom) maxBottom = rect.bottom;
             }
@@ -323,6 +317,7 @@ const EmailRenderer = (() => {
     }
   }
 
+  /** @param {string | null} href @returns {boolean} */
   function isExternalHttpUrl(href) {
     if (!href || typeof href !== "string") {
       return false;
@@ -330,11 +325,12 @@ const EmailRenderer = (() => {
     try {
       const url = new URL(href, window.location.href);
       return url.protocol === "http:" || url.protocol === "https:";
-    } catch (error) {
+    } catch {
       return false;
     }
   }
 
+  /** @param {string} href */
   function openSafeExternalUrl(href) {
     try {
       const url = new URL(href, window.location.href);
@@ -344,19 +340,18 @@ const EmailRenderer = (() => {
     }
   }
 
-  function findAnchorElement(node, doc) {
-    let current = node;
-    while (current && current !== doc) {
-      if (current.nodeType === 1 && current.tagName && current.tagName.toLowerCase() === "a") {
-        return current;
-      }
-      current = current.parentElement || current.parentNode;
-    }
-    return null;
+  /** @param {EventTarget | null} target @param {Document} doc */
+  function findAnchorElement(target, doc) {
+    const frameWindow = doc.defaultView;
+    if (!frameWindow || !(target instanceof frameWindow.Node)) return null;
+    const element = target instanceof frameWindow.Element ? target : target.parentElement;
+    return element?.closest("a") || null;
   }
 
+  /** @param {HTMLIFrameElement} iframe */
   function enforceSafeExternalLinks(iframe) {
     try {
+      /** @type {(Document & { __composerExternalLinkHandlerAttached?: boolean, __composerExternalLinkObserver?: MutationObserver }) | undefined} */
       const doc = iframe.contentDocument || iframe.contentWindow?.document;
       if (!doc) {
         return;
@@ -376,13 +371,14 @@ const EmailRenderer = (() => {
       };
 
       if (!doc.__composerExternalLinkHandlerAttached) {
+        /** @param {MouseEvent} event */
         const handler = (event) => {
           const anchor = findAnchorElement(event.target, doc);
           if (!anchor) {
             return;
           }
           const href = anchor.getAttribute("href");
-          if (!isExternalHttpUrl(href)) {
+          if (!href || !isExternalHttpUrl(href)) {
             return;
           }
           event.preventDefault();
@@ -409,6 +405,7 @@ const EmailRenderer = (() => {
     }
   }
 
+  /** @param {HTMLIFrameElement} iframe @param {() => void} callback */
   function bindIframeMutationObserver(iframe, callback) {
     try {
       const doc = iframe.contentDocument || iframe.contentWindow?.document;
@@ -423,21 +420,12 @@ const EmailRenderer = (() => {
         subtree: true,
         characterData: true,
       });
-      const cleanups = [];
-
-      if (
-        iframe.contentWindow &&
-        typeof iframe.contentWindow.addEventListener === "function"
-      ) {
+      if (iframe.contentWindow && typeof iframe.contentWindow.addEventListener === "function") {
         iframe.contentWindow.addEventListener("resize", resizeHandler);
-        cleanups.push(() =>
-          iframe.contentWindow.removeEventListener("resize", resizeHandler),
-        );
       }
 
       Array.from(doc.images || []).forEach((img) => {
         img.addEventListener("load", resizeHandler);
-        cleanups.push(() => img.removeEventListener("load", resizeHandler));
       });
 
       // The observer automatically disconnects when the iframe is removed from the DOM.

@@ -1,13 +1,15 @@
-<script>
+<script lang="ts">
+  // @ts-check
   import { createEventDispatcher } from 'svelte';
   import { Pencil, Inbox as InboxIcon, Star as StarIcon, AlarmClock, Send, Archive, Trash2 } from 'lucide-svelte';
+  import type { EmailClientBootstrap } from './schemas/bootstrapSchemas';
 
   /** Sidebar navigation for mailboxes and compose trigger. Keeps App.svelte focused on state orchestration. */
   export let mailbox = 'inbox';
-  export let mailboxCounts = {};
-  export let variant = 'inline-desktop';
+  export let mailboxCounts: EmailClientBootstrap['folderCounts'] = {};
+  export let variant: keyof typeof sidebarVariants = 'inline-desktop';
 
-  const dispatch = createEventDispatcher();
+  const dispatch = createEventDispatcher<{ selectMailbox: { target: string }; compose: null }>();
   const sidebarVariants = {
     'inline-wide': {
       widthClass: 'w-56',
@@ -53,6 +55,7 @@
   const FALLBACK_VARIANT = 'inline-desktop';
   $: variantConfig = sidebarVariants[variant] || sidebarVariants[FALLBACK_VARIANT];
   $: collapsed = variant === 'inline-collapsed';
+  let ariaHidden: 'true' | 'false';
   $: ariaHidden = (variantConfig.hidden || collapsed) ? 'true' : 'false';
   $: pointerEventsValue = variantConfig.pointerNone ? 'none' : 'auto';
   // Keep transform inline so Tailwind utilities (translate/transform) can't override drawer state.
@@ -63,7 +66,7 @@
     return 'translate3d(0, 0, 0)';
   })();
 
-  function select(target) {
+  function select(target: string) {
     dispatch('selectMailbox', { target });
   }
 
@@ -99,7 +102,7 @@
               on:click={() => select('inbox')}>
         <span class="nav-pill-icon"><InboxIcon class="h-4 w-4" /></span>
         <span class="nav-pill-label">Inbox</span>
-        {#if mailboxCounts.inbox > 0}
+        {#if (mailboxCounts.inbox ?? 0) > 0}
           <span class="nav-pill-badge">{mailboxCounts.inbox}</span>
         {/if}
       </button>
@@ -107,7 +110,7 @@
               on:click={() => select('starred')}>
         <span class="nav-pill-icon"><StarIcon class="h-4 w-4" /></span>
         <span class="nav-pill-label">Starred</span>
-        {#if mailboxCounts.starred > 0}
+        {#if (mailboxCounts.starred ?? 0) > 0}
           <span class="nav-pill-badge">{mailboxCounts.starred}</span>
         {/if}
       </button>
@@ -115,7 +118,7 @@
               on:click={() => select('snoozed')}>
         <span class="nav-pill-icon"><AlarmClock class="h-4 w-4" /></span>
         <span class="nav-pill-label">Snoozed</span>
-        {#if mailboxCounts.snoozed > 0}
+        {#if (mailboxCounts.snoozed ?? 0) > 0}
           <span class="nav-pill-badge">{mailboxCounts.snoozed}</span>
         {/if}
       </button>
@@ -133,7 +136,7 @@
               on:click={() => select('drafts')}>
         <span class="nav-pill-icon"><Pencil class="h-4 w-4" /></span>
         <span class="nav-pill-label">Drafts</span>
-        {#if mailboxCounts.drafts > 0}
+        {#if (mailboxCounts.drafts ?? 0) > 0}
           <span class="nav-pill-badge nav-pill-badge--muted">{mailboxCounts.drafts}</span>
         {/if}
       </button>

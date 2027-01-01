@@ -6,6 +6,7 @@
   export const MAILBOX_RESPONSIVE_CONTEXT = Symbol('mailbox-responsive-context');
 
   export function useMailboxDataStore() {
+    /** @type {ReturnType<typeof import('../stores/mailboxDataStore').createMailboxDataStore> | undefined} */
     const store = getContext(MAILBOX_DATA_CONTEXT);
     if (!store) {
       throw new Error('Mailbox data store not found in context.');
@@ -14,6 +15,7 @@
   }
 
   export function useMailboxChromeStore() {
+    /** @type {ReturnType<typeof import('../stores/mailboxChromeStore').createMailboxChromeStore> | undefined} */
     const store = getContext(MAILBOX_CHROME_CONTEXT);
     if (!store) {
       throw new Error('Mailbox chrome store not found in context.');
@@ -22,6 +24,7 @@
   }
 
   export function useMailboxResponsiveState() {
+    /** @type {ReturnType<typeof import('../stores/mailboxResponsiveState').createMailboxResponsiveState> | undefined} */
     const responsive = getContext(MAILBOX_RESPONSIVE_CONTEXT);
     if (!responsive) {
       throw new Error('Mailbox responsive state not provided.');
@@ -31,6 +34,7 @@
 </script>
 
 <script>
+  // @ts-check
   import { onDestroy, onMount, setContext } from 'svelte';
   import { createMailboxDataStore } from '../stores/mailboxDataStore';
   import { createMailboxChromeStore } from '../stores/mailboxChromeStore';
@@ -42,6 +46,7 @@
   /**
    * Bootstraps mailbox data + chrome stores and shares them via context so downstream panes can read
    * consistent selection + responsive state without prop drilling.
+   * @type {Partial<import('../schemas/bootstrapSchemas').EmailClientBootstrap>}
    */
   export let bootstrap = {};
 
@@ -60,8 +65,8 @@
   setContext(MAILBOX_RESPONSIVE_CONTEXT, responsive);
 
   onMount(() => {
-    dataStore.loadMailboxState(ACTIVE_MAILBOX_ID).catch((error) => {
-      recordClientDiagnostic('warn', 'Mailbox state hydration failed', error);
+    dataStore.loadMailboxState(ACTIVE_MAILBOX_ID).catch(/** @param {unknown} error */ (error) => {
+      recordClientDiagnostic('warn', 'Mailbox state hydration failed', error instanceof Error ? error : null);
     });
   });
 

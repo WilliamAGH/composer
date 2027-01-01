@@ -77,14 +77,16 @@ export function deriveRecipientContext({
   composePayload,
   fallbackEmail,
 }: {
-  toInput?: string | null;
-  composePayload?: {
-    recipientName?: string | null;
-    recipientEmail?: string | null;
-    toEmail?: string | null;
-    to?: string | null;
-  };
-  fallbackEmail?: EmailContextSource | null;
+  toInput?: string | null | undefined;
+  composePayload?:
+    | {
+        recipientName?: string | null;
+        recipientEmail?: string | null;
+        toEmail?: string | null;
+        to?: string | null;
+      }
+    | undefined;
+  fallbackEmail?: EmailContextSource | null | undefined;
 } = {}): Recipient {
   const fromInput = normalizeRecipient(parseRecipientInput(toInput));
   if (fromInput.name || fromInput.email) {
@@ -166,12 +168,15 @@ function sanitizeQuotedContextBlock(input: string | null | undefined) {
     .replace(/\{#[^}\s]+\}/g, "");
 
   // Normalize markdown links; if text == href, keep a single href, otherwise keep "text (href)"
-  working = working.replace(/\[([^\]]+)]\((\S+?)(?:\s+"[^"]*")?\)/g, (m, text, href) => {
-    if (text && href && text.trim() === href.trim()) {
-      return href;
-    }
-    return `${text} (${href})`;
-  });
+  working = working.replace(
+    /\[([^\]]+)]\((\S+?)(?:\s+"[^"]*")?\)/g,
+    (m, text: string, href: string) => {
+      if (text && href && text.trim() === href.trim()) {
+        return href;
+      }
+      return `${text} (${href})`;
+    },
+  );
 
   // Remove markdown escapes for common punctuation
   working = working.replace(/\\([\\`*_[\]{}()#+.!>])/g, "$1");

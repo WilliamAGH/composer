@@ -4,13 +4,19 @@
   import MobileTopBar from './MobileTopBar.svelte';
   import AiSummaryWindow from './AiSummaryWindow.svelte';
 
+  /** @type {ReturnType<ReturnType<typeof import('./stores/aiPanelStore').createAiPanelStore>['responseFor']>} */
   export let panelState = null;
+  /** @type {import('./services/aiJourneyStore').AiJourneyOverlayState | null} */
   export let journeyOverlay = null;
   export let error = '';
   export let showMenuButton = true;
+  /** @type {(() => void) | null} */
   export let onClose = null;
+  /** @type {(() => void) | null} */
   export let onToggleMenu = null;
+  /** @type {(() => void) | null} */
   export let onMinimize = null;
+  /** @type {((detail: { command: string }) => void) | null} */
   export let onRunCommand = null;
 
   const dispatch = createEventDispatcher();

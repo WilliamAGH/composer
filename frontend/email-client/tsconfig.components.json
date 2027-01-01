@@ -1,0 +1,6 @@
+{
+  // For svelte-check only. Seven components are plain JavaScript and longer than the 500 lines up to which [LOC1c] allows an edit, so they
+  // cannot get types before they are split. Until then plain JavaScript inside components is not checked; everything else is.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "checkJs": false }
+}

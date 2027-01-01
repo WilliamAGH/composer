@@ -1,7 +1,11 @@
 <script>
+  // @ts-check
+  /** @import { DockEntry } from './controllers/DesktopContentController' */
+
   /**
    * Unified dock for all minimized components (compose windows, AI panels, etc.)
    * Ensures consistent styling, proper spacing, and no overlapping.
+   * @type {DockEntry[]}
    */
   export let items = [];
   export let maxItems = 10; // Maximum number of items to show before warning
@@ -9,17 +13,19 @@
   $: displayItems = items.slice(0, maxItems);
   $: hasOverflow = items.length > maxItems;
 
-  function handleRestore(item, event) {
+  /** @param {DockEntry} dockEntry @param {MouseEvent} event */
+  function handleRestore(dockEntry, event) {
     event?.stopPropagation();
-    if (item.onRestore) {
-      item.onRestore();
+    if (dockEntry.onRestore) {
+      dockEntry.onRestore();
     }
   }
 
-  function handleClose(item, event) {
+  /** @param {DockEntry} dockEntry @param {MouseEvent} event */
+  function handleClose(dockEntry, event) {
     event?.stopPropagation();
-    if (item.onClose) {
-      item.onClose();
+    if (dockEntry.onClose) {
+      dockEntry.onClose();
     }
   }
 </script>

@@ -1,11 +1,11 @@
 import { writable, type Readable } from "svelte/store";
-import type { SvelteComponent } from "svelte";
+import type { Component } from "svelte";
 
 export type OverlayPresenter = "backdrop" | "sheet" | "modal";
 
 export interface OverlayInstance {
   id: string;
-  component: typeof SvelteComponent;
+  component: Component;
   props?: Record<string, unknown>;
   zIndex?: number;
 }

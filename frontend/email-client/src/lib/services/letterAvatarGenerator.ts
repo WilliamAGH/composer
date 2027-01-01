@@ -56,23 +56,22 @@ function extractInitials(name: string | null | undefined, email: string | null |
   const source = (name && name.trim()) || (email && email.trim()) || "??";
 
   // Remove email domain if using email as source
-  const cleanSource = source.includes("@") ? source.split("@")[0] : source;
+  const domainSeparator = source.indexOf("@");
+  const cleanSource = domainSeparator === -1 ? source : source.slice(0, domainSeparator);
 
   // Split on whitespace, punctuation, or camelCase
-  const parts = cleanSource
+  const [firstPart, secondPart] = cleanSource
     .replace(/[._-]/g, " ")
     .split(/\s+/)
     .filter((part) => part.length > 0);
 
-  if (parts.length >= INITIALS_LENGTH) {
-    // Two or more parts: take first char of first two parts
-    return (parts[0][0] + parts[1][0]).toUpperCase();
-  } else if (parts.length === 1 && parts[0].length >= INITIALS_LENGTH) {
-    // Single part with 2+ chars: take first two chars
-    return parts[0].substring(0, INITIALS_LENGTH).toUpperCase();
-  } else if (parts.length === 1 && parts[0].length === 1) {
-    // Single char: duplicate it
-    return (parts[0][0] + parts[0][0]).toUpperCase();
+  if (firstPart && secondPart) {
+    return (firstPart.charAt(0) + secondPart.charAt(0)).toUpperCase();
+  }
+  if (firstPart) {
+    return firstPart.length >= INITIALS_LENGTH
+      ? firstPart.substring(0, INITIALS_LENGTH).toUpperCase()
+      : firstPart.repeat(INITIALS_LENGTH).toUpperCase();
   }
 
   // Fallback for edge cases

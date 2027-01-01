@@ -1,8 +1,10 @@
 export class SseEventRouter {
     constructor() {
+        /** @type {Map<string, (payload: string) => void>} */
         this.handlers = new Map();
     }
 
+    /** @param {string} eventType @param {(payload: string) => void} handler */
     on(eventType, handler) {
         if (typeof handler === 'function') {
             this.handlers.set(eventType, handler);
@@ -10,6 +12,7 @@ export class SseEventRouter {
         return this;
     }
 
+    /** @param {string} eventType @param {string} eventPayload */
     route(eventType, eventPayload) {
         const handler = this.handlers.get(eventType);
         if (handler) {
@@ -18,6 +21,7 @@ export class SseEventRouter {
     }
 }
 
+/** @param {SseEventRouter} router @param {string | null} eventType @param {string[]} dataLines */
 function routePendingEvent(router, eventType, dataLines) {
     if (!eventType) {
         return;
@@ -25,6 +29,7 @@ function routePendingEvent(router, eventType, dataLines) {
     router.route(eventType, dataLines.length > 0 ? dataLines.join('\n') : '');
 }
 
+/** @param {Response} response @param {SseEventRouter} router @param {() => boolean} isFinished */
 export async function readSseEvents(response, router, isFinished) {
     if (!response.body) {
         throw new Error('Streaming response did not include a body');
@@ -34,6 +39,7 @@ export async function readSseEvents(response, router, isFinished) {
     const decoder = new TextDecoder();
     let buffer = '';
     let currentEvent = null;
+    /** @type {string[]} */
     let currentEventData = [];
 
     while (!isFinished()) {

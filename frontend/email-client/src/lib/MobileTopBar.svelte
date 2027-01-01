@@ -1,6 +1,8 @@
-<script>
+<script lang="ts">
+  // @ts-check
   import { createEventDispatcher } from 'svelte';
   import { ArrowLeft, Menu, Sparkles, Loader2, X } from 'lucide-svelte';
+  import type { MailboxActionFallback } from './constants/catalogActions';
 
   export let variant = 'search';
   export let showBackButton = true;
@@ -12,18 +14,24 @@
   export let searchPlaceholder = 'Search emails...';
   export let compactActions = false;
   export let hasMailboxCommands = false;
-  export let mailboxCommandEntries = [];
-  export let mailboxCommandPendingKey = null;
+  export let mailboxCommandEntries: readonly MailboxActionFallback[] = [];
+  export let mailboxCommandPendingKey: string | null = null;
   export let mailboxActionsOpen = false;
-  export let activeActionsHost = null;
+  export let activeActionsHost: string | null = null;
   export let actionsHost = 'mobile';
   export let activeMailboxActionLabel = '';
   export let mailboxActionError = '';
   export let filteredCount = 0;
   export let searchDisabled = false;
-  export let actionSurfaceRef = null;
+  export let actionSurfaceRef: HTMLDivElement | null = null;
 
-  const dispatch = createEventDispatcher();
+  const dispatch = createEventDispatcher<{
+    back: null;
+    toggleMenu: null;
+    searchChange: { value: string };
+    toggleMailboxActions: { host: string };
+    mailboxAction: { entry: MailboxActionFallback };
+  }>();
 
   $: disableAiButton = !hasMailboxCommands || filteredCount === 0 || !!mailboxCommandPendingKey;
   $: actionsMenuVisible = mailboxActionsOpen && activeActionsHost === actionsHost;
@@ -36,7 +44,7 @@
     dispatch('toggleMenu');
   }
 
-  function handleSearch(event) {
+  function handleSearch(event: Event & { currentTarget: HTMLInputElement }) {
     dispatch('searchChange', { value: event.currentTarget.value });
   }
 
@@ -44,7 +52,7 @@
     dispatch('toggleMailboxActions', { host: actionsHost });
   }
 
-  function handleMailboxAction(entry) {
+  function handleMailboxAction(entry: MailboxActionFallback) {
     dispatch('mailboxAction', { entry });
   }
 </script>

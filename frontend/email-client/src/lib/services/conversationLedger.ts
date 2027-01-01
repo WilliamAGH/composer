@@ -6,12 +6,14 @@
  */
 export type SelectedEmailResolver = () => { contextId?: string | null; id?: string | null } | null;
 
+type ConversationScope = {
+  journeyScope?: string | null;
+  journeyScopeTarget?: string | null;
+  contextId?: string | null | undefined;
+};
+
 export interface ConversationLedger {
-  resolveKey: (params?: {
-    journeyScope?: string | null;
-    journeyScopeTarget?: string | null;
-    contextId?: string | null;
-  }) => string | null;
+  resolveKey: (params?: ConversationScope) => string | null;
   read: (key: string | null) => string | null;
   write: (key: string | null, conversationId: string | null) => void;
   GLOBAL_KEY: string;
@@ -31,11 +33,7 @@ export function createConversationLedger(
     journeyScope = "global",
     journeyScopeTarget = null,
     contextId = null,
-  }: {
-    journeyScope?: string | null;
-    journeyScopeTarget?: string | null;
-    contextId?: string | null;
-  } = {}) {
+  }: ConversationScope = {}) {
     const scope = (journeyScope || "global").toLowerCase();
     if (scope === "panel") {
       const selected = typeof getSelectedEmail === "function" ? getSelectedEmail() : null;

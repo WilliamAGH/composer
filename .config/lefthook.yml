@@ -15,4 +15,4 @@ pre-push:
   piped: true
   commands:
     build-and-test:
-      run: make build && make test
+      run: make build && npm --prefix frontend/email-client run lint && make test

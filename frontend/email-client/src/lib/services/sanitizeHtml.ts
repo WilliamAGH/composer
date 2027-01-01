@@ -84,29 +84,28 @@ function sanitizeNode(node: Node) {
   // mutating the DOM (unwrapping/removing nodes) during iteration
   const children = Array.from(node.childNodes);
   for (const child of children) {
-    if (child.nodeType === Node.ELEMENT_NODE) {
-      const element = child as HTMLElement;
-      const tag = element.tagName.toLowerCase();
+    if (child instanceof Element) {
+      const tag = child.tagName.toLowerCase();
       // Completely remove tags whose content should not be rendered (CSS, scripts, metadata)
       if (DISCARD_CONTENT_TAGS.has(tag)) {
-        element.remove();
+        child.remove();
         continue;
       }
       if (!DEFAULT_ALLOWED_TAGS.has(tag)) {
         // Sanitize descendants before unwrapping so no unsafe nodes survive
-        sanitizeNode(element);
-        unwrapElement(element);
+        sanitizeNode(child);
+        unwrapElement(child);
         continue;
       }
-      sanitizeAttributes(element, tag);
-      sanitizeNode(element);
+      sanitizeAttributes(child, tag);
+      sanitizeNode(child);
     } else if (child.nodeType === Node.COMMENT_NODE) {
       child.parentNode?.removeChild(child);
     }
   }
 }
 
-function sanitizeAttributes(element: HTMLElement, tag: string) {
+function sanitizeAttributes(element: Element, tag: string) {
   const allowedAttrs = new Set([...GLOBAL_ATTRS, ...(ATTRS_PER_TAG[tag] || [])]);
   for (const attr of Array.from(element.attributes)) {
     const attrName = attr.name.toLowerCase();
@@ -141,7 +140,7 @@ function isSafeUri(value: string) {
   }
 }
 
-function unwrapElement(element: HTMLElement) {
+function unwrapElement(element: Element) {
   const parent = element.parentNode;
   if (!parent) {
     element.remove();

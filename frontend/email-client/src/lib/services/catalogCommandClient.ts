@@ -24,7 +24,7 @@ export interface CatalogCommandInvocation {
   recipientName?: string | null;
   recipientEmail?: string | null;
   journeyLabel?: string | null;
-  journeyHeadline?: string | null;
+  journeyHeadline?: string | null | undefined;
   targetLabel?: string | null;
 }
 

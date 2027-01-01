@@ -1,3 +1,5 @@
+/// <reference path="../../../../../../frontend/email-client/src/lib/services/emailFormatting.ts" />
+
 import {
     buildChatPayload,
     initializeEventListeners,
@@ -12,22 +14,44 @@ import {
     streamResponse
 } from './chat-streams.js';
 
+/** @import { ParsedChatEmail } from './chat-interactions.js' */
+/** @typedef {Readonly<{ sseEvents: Readonly<{ METADATA: string, RENDERED_HTML: string, RAW_JSON: string, REASONING: string, ERROR: string, DONE: string }>, disabledReasoningEffort: string, uiNonce: string }>} ComposerChatConfig */
+
+/** @param {unknown} error */
+function isAbortError(error) {
+    return (error instanceof Error || error instanceof DOMException) && error.name === 'AbortError';
+}
+/** @typedef {ComposerChat} ComposerChatInstance */
+
 class ComposerChat {
+    /** @param {ComposerChatConfig | undefined} config */
     constructor(config) {
+        if (!config) throw new Error('Chat configuration is missing.');
+        const messages = document.getElementById('messages');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        if (!messages || !(messageInput instanceof HTMLTextAreaElement) || !(sendButton instanceof HTMLButtonElement)) {
+            throw new Error('The chat message controls are missing.');
+        }
         this.config = config;
-        this.messages = document.getElementById('messages');
-        this.messageInput = document.getElementById('messageInput');
-        this.sendButton = document.getElementById('sendButton');
+        this.messages = messages;
+        this.messageInput = messageInput;
+        this.sendButton = sendButton;
         this.fileDropArea = document.getElementById('fileDropArea');
         this.fileInput = document.getElementById('fileInput') || document.getElementById('inlineFileInput');
         this.uploadStatus = document.getElementById('uploadStatus');
+        /** @type {ParsedChatEmail | null} */
         this.currentEmailContext = null;
+        /** @type {unknown} */
         this.conversationId = null;
+        /** @type {AbortController | null} */
         this.activeStreamController = null;
         this.isStreaming = false;
-        this.streamState = { thinking: { active: false, phase: 'idle', lastType: null, message: null } };
+        this.thinkingActive = false;
         this.thinkingStatus = document.getElementById('thinkingStatus');
+        /** @type {boolean | null} */
         this.thinkingEnabled = null;
+        /** @type {string | null} */
         this.thinkingLevel = null;
         this.jsonToggleButton = document.getElementById('jsonToggleButton');
         this.jsonOutput = false;
@@ -43,6 +67,7 @@ class ComposerChat {
         applyMarkdownEnhancements(this.messages);
     }
 
+    /** @param {Parameters<typeof addMessage>[1]} content @param {Parameters<typeof addMessage>[2]} sender */
     addMessage(content, sender) {
         return addMessage(this, content, sender);
     }
@@ -74,15 +99,19 @@ class ComposerChat {
         await this.runStreamingRequest(
             (signal) => streamResponse(this, '/api/chat/stream', payload, assistant, signal, true),
             async (error) => {
-                if (error.name === 'AbortError') {
-                    assistant.innerHTML = window.Composer.renderMarkdown('Request timed out. Please try again.');
+                if (isAbortError(error)) {
+                    const composer = window.Composer;
+                    if (!composer) throw new Error('Chat formatting is unavailable.');
+                    assistant.innerHTML = composer.renderMarkdown('Request timed out. Please try again.');
                     return;
                 }
                 try {
                     await sendChatRequest(this, payload, assistant);
                 } catch (_) {
+                    const composer = window.Composer;
+                    if (!composer) throw new Error('Chat formatting is unavailable.');
                     assistant.innerHTML =
-                        window.Composer.renderMarkdown('Sorry, I encountered an error. Please try again.');
+                        composer.renderMarkdown('Sorry, I encountered an error. Please try again.');
                 }
             }
         );
@@ -100,10 +129,12 @@ class ComposerChat {
         await this.runStreamingRequest(
             (signal) => streamResponse(this, '/api/chat/insights/stream', payload, assistant, signal, false),
             (error) => {
-                const message = error.name === 'AbortError'
+                const message = isAbortError(error)
                     ? 'Request timed out. Please try again.'
                     : 'Sorry, I encountered an error. Please try again.';
-                assistant.innerHTML = window.Composer.renderMarkdown(message);
+                const composer = window.Composer;
+                if (!composer) throw new Error('Chat formatting is unavailable.');
+                assistant.innerHTML = composer.renderMarkdown(message);
             }
         );
     }
@@ -116,6 +147,7 @@ class ComposerChat {
         }
     }
 
+    /** @param {(signal: AbortSignal) => Promise<void>} request @param {(error: unknown) => void | Promise<void>} onError */
     async runStreamingRequest(request, onError) {
         this.messageInput.disabled = true;
         this.sendButton.disabled = true;

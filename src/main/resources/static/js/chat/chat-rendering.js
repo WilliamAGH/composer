@@ -1,3 +1,7 @@
+/** @import { ComposerChatInstance } from './composer-chat.js' */
+/** @import { ParsedChatEmail } from './chat-interactions.js' */
+
+/** @param {Element | null} root */
 export function applyMarkdownEnhancements(root) {
     if (!root) {
         return;
@@ -26,6 +30,7 @@ export function applyMarkdownEnhancements(root) {
     });
 }
 
+/** @param {ComposerChatInstance} chat @param {string} content @param {'user' | 'assistant'} sender */
 export function addMessage(chat, content, sender) {
     const message = document.createElement('div');
     if (sender === 'user') {
@@ -44,7 +49,9 @@ export function addMessage(chat, content, sender) {
     const markdownContainer = document.createElement('div');
     markdownContainer.className = 'chat-markdown';
     if (content?.trim()) {
-        markdownContainer.innerHTML = window.Composer.renderMarkdown(content);
+        const composer = window.Composer;
+        if (!composer) throw new Error('Chat formatting is unavailable.');
+        markdownContainer.innerHTML = composer.renderMarkdown(content);
         applyMarkdownEnhancements(markdownContainer);
     }
     surface.appendChild(markdownContainer);
@@ -55,12 +62,14 @@ export function addMessage(chat, content, sender) {
     return markdownContainer;
 }
 
+/** @param {ComposerChatInstance} chat */
 export function scrollIfAtBottom(chat) {
     if (chat.messages.scrollTop + chat.messages.clientHeight >= chat.messages.scrollHeight - 50) {
         chat.messages.scrollTop = chat.messages.scrollHeight;
     }
 }
 
+/** @param {Element | null} element */
 export function localizeDate(element) {
     if (!element) {
         return;
@@ -89,15 +98,22 @@ export function localizeDate(element) {
     element.textContent = original;
 }
 
-export function addEmailContextMessage(chat, emailData) {
-    const subject = window.Composer.escapeHtml(emailData.subject || 'No subject');
-    const sender = window.Composer.escapeHtml(emailData.from || 'Unknown sender');
-    const dateLabel = window.Composer.escapeHtml(emailData.date || 'Unknown date');
-    const iso = (emailData.dateIso || '').trim();
-    const previewMarkdown = (emailData.parsedMarkdown || emailData.parsedPlain || '').trim();
+/** @param {ComposerChatInstance} chat @param {ParsedChatEmail} parsedEmail */
+export function addEmailContextMessage(chat, parsedEmail) {
+    const composer = window.Composer;
+    if (!composer) throw new Error('Chat formatting is unavailable.');
+    const subject = composer.escapeHtml(parsedEmail.subject || 'No subject');
+    const sender = composer.escapeHtml(parsedEmail.from || 'Unknown sender');
+    const dateLabel = composer.escapeHtml(parsedEmail.date || 'Unknown date');
+    const dateIso = parsedEmail.dateIso || '';
+    if (typeof dateIso !== 'string') throw new Error('Uploaded email date must be text.');
+    const iso = dateIso.trim();
+    const previewText = parsedEmail.parsedMarkdown || parsedEmail.parsedPlain || '';
+    if (typeof previewText !== 'string') throw new Error('Uploaded email preview must be text.');
+    const previewMarkdown = previewText.trim();
     const previewId = 'email-preview-' + (++chat.previewCounter);
     const previewHtml = previewMarkdown.length > 0
-        ? window.Composer.renderMarkdown(previewMarkdown)
+        ? composer.renderMarkdown(previewMarkdown)
         : '<p class="text-xs italic text-slate-500">Email preview unavailable.</p>';
 
     const toggleWrapper = document.createElement('div');
@@ -110,7 +126,7 @@ export function addEmailContextMessage(chat, emailData) {
         '</span>' +
         '<span class="flex-1 truncate text-sm font-semibold text-slate-800">' + subject + '</span>' +
         '<span class="ml-auto flex flex-shrink-0 items-center gap-2">' +
-        '<span class="rounded-md bg-white/70 px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-600" data-role="email-date" data-original-label="' + dateLabel + '" ' + (iso ? 'data-date-iso="' + window.Composer.escapeHtml(iso) + '"' : '') + '>' + dateLabel + '</span>' +
+        '<span class="rounded-md bg-white/70 px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-600" data-role="email-date" data-original-label="' + dateLabel + '" ' + (iso ? 'data-date-iso="' + composer.escapeHtml(iso) + '"' : '') + '>' + dateLabel + '</span>' +
         '<svg class="h-4 w-4 text-slate-500 transition-transform" data-role="preview-chevron" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.24 4.24a.75.75 0 01-1.06 0L5.21 8.29a.75.75 0 01.02-1.08z" clip-rule="evenodd"/></svg>' +
         '</span>' +
         '</button>' +
@@ -127,15 +143,19 @@ export function addEmailContextMessage(chat, emailData) {
     const toggleButton = toggleWrapper.querySelector('[data-role="preview-toggle"]');
     const previewBody = toggleWrapper.querySelector('[data-role="preview-body"]');
     const previewChevron = toggleWrapper.querySelector('[data-role="preview-chevron"]');
+    const insightsButton = toggleWrapper.querySelector('[data-role="quick-insights"]');
+    if (!toggleButton || !previewBody || !(previewChevron instanceof SVGElement) || !insightsButton) {
+        throw new Error('Composer email preview controls are missing');
+    }
     toggleButton.addEventListener('click', () => {
         const nextExpanded = toggleButton.getAttribute('aria-expanded') !== 'true';
         toggleButton.setAttribute('aria-expanded', String(nextExpanded));
         previewBody.classList.toggle('hidden', !nextExpanded);
         previewChevron.style.transform = nextExpanded ? 'rotate(180deg)' : 'rotate(0)';
     });
-    toggleWrapper.querySelector('[data-role="quick-insights"]').addEventListener('click', (event) => {
+    insightsButton.addEventListener('click', (event) => {
         event.stopPropagation();
-        chat.triggerInsights();
+        void chat.triggerInsights();
     });
 
     const wrapper = document.createElement('div');

@@ -5,7 +5,7 @@ import {
   mergeDefaultArgs,
   resolveDefaultInstruction,
 } from "./aiCatalog";
-import type { AiFunctionSummary, AiFunctionVariantSummary } from "../schemas/catalogSchemas";
+import type { AiFunctionVariantSummary } from "../schemas/catalogSchemas";
 import {
   buildEmailContextString,
   deriveRecipientContext,
@@ -32,8 +32,8 @@ interface ComposePrefillContext {
 }
 
 interface CallOptions {
-  contextId?: string | null;
-  subject?: string | null;
+  contextId?: string | null | undefined;
+  subject?: string | null | undefined;
   journeyScope?: string;
   journeyScopeTarget?: string | null;
   journeyLabel?: string | null;
@@ -82,7 +82,7 @@ interface JourneyDescriptor {
   scopeTarget?: string | null;
   targetLabel?: string;
   commandKey: string;
-  headline?: string | null;
+  headline?: string | null | undefined;
 }
 
 /**

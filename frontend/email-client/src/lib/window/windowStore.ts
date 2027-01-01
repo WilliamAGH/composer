@@ -89,10 +89,10 @@ export function createWindowManager({
         const idx = list.findIndex(
           (win) => win.kind === WindowKind.SUMMARY && win.contextId === descriptor.contextId,
         );
-        if (idx === -1) {
+        const existing = list[idx];
+        if (!existing) {
           return list;
         }
-        const existing = list[idx];
         const updated = [...list];
         updated[idx] = {
           ...descriptor,
@@ -143,9 +143,10 @@ export function createWindowManager({
     if (!id) return;
     windows.update((list) => {
       const idx = list.findIndex((win) => win.id === id);
-      if (idx === -1) return list;
+      const target = list[idx];
+      if (!target) return list;
       const updated = [...list];
-      const [target] = updated.splice(idx, 1);
+      updated.splice(idx, 1);
       return [...updated, { ...target, minimized: false }];
     });
   }

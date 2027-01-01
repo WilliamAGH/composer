@@ -1,14 +1,11 @@
-/* eslint-disable no-console */
 /**
- * Zod error logging with full context extraction.
- * ZodError objects collapse to `{}` in browser consoles - this extracts actionable details.
- *
- * CRITICAL: Every validation failure MUST include a record identifier for debugging.
+ * Records Zod validation failures with the affected record identifier.
  *
  * @see docs/type-safety-zod-validation.md
  */
 
 import { z } from "zod/v4";
+import { recordClientDiagnostic } from "../services/clientDiagnosticsService";
 
 /**
  * Extracts and logs human-readable Zod validation failure details.
@@ -23,19 +20,19 @@ export function logZodFailure(context: string, error: unknown, payload?: unknown
   if (error instanceof z.ZodError) {
     const issueSummaries = formatZodIssues(error);
 
-    console.error(
+    recordClientDiagnostic(
+      "error",
       `[Zod] ${context} validation failed\n` +
         `Issues:\n${issueSummaries.join("\n")}\n` +
         `Payload keys: ${payloadKeys.join(", ") || "(none)"}`,
+      error,
     );
-
-    console.error(`[Zod] ${context} - full details:`, {
-      prettifiedError: z.prettifyError(error),
-      issues: error.issues,
-      payload,
-    });
   } else {
-    console.error(`[Zod] ${context} validation failed (non-ZodError):`, error);
+    recordClientDiagnostic(
+      "error",
+      `[Zod] ${context} validation failed (non-ZodError):`,
+      error instanceof Error ? error : new Error(String(error)),
+    );
   }
 }
 

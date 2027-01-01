@@ -1,9 +1,12 @@
 <script>
+  // @ts-check
   import { onMount } from 'svelte';
   import { dispatchClientWarning } from './services/sessionNonceClient';
   import { sanitizeHtml } from './services/sanitizeHtml';
   export let html = '';
+  /** @type {HTMLDivElement | null} */
   let container = null;
+  /** @type {HTMLDivElement | null} */
   let fallbackContainer = null;
   let fallback = '';
   let rendered = false;
@@ -11,10 +14,12 @@
   const IFRAME_RENDER_WARNING_MESSAGE = 'Email iframe render failed; using sanitized fallback.';
   const EXTERNAL_LINK_WARNING_MESSAGE = 'Email link could not be opened.';
 
+  /** @param {unknown} renderError */
   function reportIframeRenderFailure(renderError) {
     dispatchClientWarning({ message: IFRAME_RENDER_WARNING_MESSAGE, error: renderError, silent: true });
   }
 
+  /** @param {unknown} openError */
   function reportExternalLinkFailure(openError) {
     dispatchClientWarning({ message: EXTERNAL_LINK_WARNING_MESSAGE, error: openError, silent: true });
   }
@@ -25,7 +30,7 @@
 
     // Try iframe rendering first
     const normalizedHtml = typeof content === 'string' ? content : String(content ?? '');
-    if (container && normalizedHtml && window.EmailRenderer && typeof window.EmailRenderer.renderInIframe === 'function') {
+    if (container && normalizedHtml && typeof window !== 'undefined' && typeof window.EmailRenderer?.renderInIframe === 'function') {
       try {
         window.EmailRenderer.renderInIframe(container, normalizedHtml);
         rendered = true;
@@ -62,23 +67,25 @@
     });
   }
 
+  /** @param {MouseEvent} event */
   function handleFallbackClick(event) {
     const anchor = findAnchorElement(event.target);
     if (!anchor) {
       return;
     }
     const href = anchor.getAttribute('href');
-    if (!isExternalHttpUrl(href)) {
+    if (href === null || !isExternalHttpUrl(href)) {
       return;
     }
     event.preventDefault();
     openSafeExternalUrl(href);
   }
 
+  /** @param {EventTarget | null} node */
   function findAnchorElement(node) {
-    let current = node;
+    let current = node instanceof Node ? node : null;
     while (current && current !== fallbackContainer) {
-      if (current.nodeType === 1 && current.tagName?.toLowerCase() === 'a') {
+      if (current instanceof Element && current.tagName.toLowerCase() === 'a') {
         return current;
       }
       current = current.parentElement || current.parentNode;
@@ -86,6 +93,7 @@
     return null;
   }
 
+  /** @param {string | null} href */
   function isExternalHttpUrl(href) {
     if (!href || typeof href !== 'string' || typeof window === 'undefined') {
       return false;
@@ -98,6 +106,7 @@
     }
   }
 
+  /** @param {string} href */
   function openSafeExternalUrl(href) {
     if (typeof window === 'undefined') {
       return;
@@ -110,6 +119,7 @@
     }
   }
 
+  /** @param {KeyboardEvent} event */
   function handleFallbackKeydown(event) {
     if (event.key !== 'Enter' && event.key !== ' ') {
       return;
@@ -119,7 +129,7 @@
       return;
     }
     const href = anchor.getAttribute('href');
-    if (!isExternalHttpUrl(href)) {
+    if (href === null || !isExternalHttpUrl(href)) {
       return;
     }
     event.preventDefault();

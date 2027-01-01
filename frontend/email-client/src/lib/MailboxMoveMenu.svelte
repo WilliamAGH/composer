@@ -1,24 +1,25 @@
-<script>
+<script lang="ts">
+  // @ts-check
   /**
    * Shared dropdown for all folder move actions (toolbar + list rows). Keeps icons/labels consistent.
    */
   import { createEventDispatcher } from 'svelte';
   import { Inbox, Archive, Send, FileText, Trash2, Loader2, Check } from 'lucide-svelte';
-  import { MAILBOX_MOVE_TARGETS, resolveVisibleTargets } from './constants/mailboxMoveTargets';
+  import { MAILBOX_MOVE_TARGETS, resolveVisibleTargets, type MailboxMoveTarget } from './constants/mailboxMoveTargets';
 
   export let currentFolderId = 'inbox';
   export let pending = false;
-  export let hideIds = [];
-  export let customTargets = MAILBOX_MOVE_TARGETS;
+  export let hideIds: readonly MailboxMoveTarget['id'][] = [];
+  export let customTargets: readonly MailboxMoveTarget[] = MAILBOX_MOVE_TARGETS;
 
-  const dispatch = createEventDispatcher();
-  const iconMap = { Inbox, Archive, Send, FileText, Trash2 };
+  const dispatch = createEventDispatcher<{ select: { targetId: MailboxMoveTarget['id'] } }>();
+  const iconMap: { [iconName: string]: typeof Inbox | undefined } = { Inbox, Archive, Send, FileText, Trash2 };
 
   $: visibleTargets = resolveVisibleTargets(currentFolderId)
     .filter((target) => !hideIds.includes(target.id))
-    .map((target) => customTargets.find((entry) => entry.id === target.id) || target);
+    .map((target): MailboxMoveTarget => customTargets.find((entry) => entry.id === target.id) || target);
 
-  function handleSelect(targetId) {
+  function handleSelect(targetId: MailboxMoveTarget['id']) {
     dispatch('select', { targetId });
   }
 </script>

@@ -1,4 +1,5 @@
 <script>
+  // @ts-check
   import { onMount, onDestroy } from 'svelte';
 
   /**
@@ -6,12 +7,15 @@
    * predictable DOM host. Mirrors the long-standing Svelte portal helper pattern popularized in
    * romkor/svelte-portal (https://github.com/romkor/svelte-portal); we keep callers explicit by
    * requiring a `target` id to avoid hidden stacking contexts.
+   * @type {string | HTMLElement}
    */
   export let target = 'body';
   export let className = '';
   export let immutable = false;
 
+  /** @type {HTMLDivElement | null} */
   let portalContainer = null;
+  /** @type {Element | null} */
   let parentNode = null;
 
   function resolveTarget() {

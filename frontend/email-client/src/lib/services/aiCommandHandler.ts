@@ -270,7 +270,7 @@ export async function ensureDraftContext({
   draft: string;
   subject: string;
   recipientContext: { name?: string; email?: string } | null;
-  fallbackEmail?: SelectedEmail | null;
+  fallbackEmail?: SelectedEmail | null | undefined;
 }) {
   const currentDraft = typeof draft === "string" ? draft : "";
   const fingerprint = computeDraftFingerprint(subject, currentDraft);
@@ -345,8 +345,8 @@ export async function runComposeWindowAi({
   catalogStore: CatalogStore;
   ensureCatalogLoaded: () => Promise<boolean>;
   callAiCommand: CallAiCommandFn;
-  resolveEmailById?: (id: string) => SelectedEmail;
-  selectedEmail?: SelectedEmail;
+  resolveEmailById?: (id: string) => SelectedEmail | undefined;
+  selectedEmail?: SelectedEmail | null;
 }) {
   if (!windowConfig || !detail?.command) {
     throw new Error("Compose window unavailable.");

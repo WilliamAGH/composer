@@ -11,17 +11,17 @@ import { writable, derived } from "svelte/store";
 export interface ToastError {
   id: string;
   message: string;
-  detail?: string;
-  actionLabel?: string;
-  actionHref?: string;
+  detail?: string | undefined;
+  actionLabel?: string | undefined;
+  actionHref?: string | undefined;
   severity: "error" | "warning" | "info";
   timestamp: number;
 }
 
 export interface FatalError {
   message: string;
-  detail?: string;
-  error?: Error;
+  detail?: string | undefined;
+  error?: Error | undefined;
 }
 
 const toastQueue = writable<ToastError[]>([]);
@@ -38,12 +38,7 @@ let nextToastId = 0;
  */
 export function pushToast(
   message: string,
-  options: {
-    detail?: string;
-    severity?: ToastError["severity"];
-    actionLabel?: string;
-    actionHref?: string;
-  } = {},
+  options: Partial<Pick<ToastError, "detail" | "severity" | "actionLabel" | "actionHref">> = {},
 ): string {
   const id = `toast-${++nextToastId}`;
   const toast: ToastError = {
@@ -74,10 +69,7 @@ export function dismissToast(id: string): void {
 /**
  * Set a fatal error that requires user acknowledgment or page reload.
  */
-export function setFatalError(
-  message: string,
-  options: { detail?: string; error?: Error } = {},
-): void {
+export function setFatalError(message: string, options: Omit<FatalError, "message"> = {}): void {
   fatalError.set({
     message,
     detail: options.detail,

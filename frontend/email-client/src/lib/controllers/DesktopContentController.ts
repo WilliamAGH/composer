@@ -1,5 +1,5 @@
 import { derived, get, type Readable, type Unsubscriber } from "svelte/store";
-import type { SvelteComponent } from "svelte";
+import type { Sparkles } from "lucide-svelte";
 import type { OverlayController } from "../overlay/OverlayController";
 import type { WindowRegistry } from "../window/windowStore";
 import { WindowKind, WindowMode, type WindowDescriptor } from "../window/windowTypes";
@@ -11,7 +11,7 @@ export interface DockEntry {
   id: string;
   type: DockItemType;
   title: string;
-  icon?: typeof SvelteComponent | null;
+  icon?: typeof Sparkles | null;
   closeable: boolean;
   onRestore?: () => void;
   onClose?: () => void;
@@ -22,7 +22,7 @@ interface DesktopContentControllerOptions {
   panelStore: ReturnType<typeof createAiPanelStore>;
   overlayController: OverlayController;
   aiPanelTitle: string;
-  aiPanelIcon?: typeof SvelteComponent | null;
+  aiPanelIcon?: DockEntry["icon"];
 }
 
 export interface DesktopContentController {
@@ -131,10 +131,8 @@ export function createDesktopContentController({
       (win) => win.mode === WindowMode.FLOATING && win.kind === WindowKind.COMPOSE,
     );
     const active = floating.filter((win) => !win.minimized);
-    if (active.length <= 1) {
-      return;
-    }
-    const keep = active[active.length - 1];
+    const keep = active.pop();
+    if (!keep || active.length === 0) return;
     active.forEach((win) => {
       if (win.id !== keep.id) {
         ensureWindowMinimized(win.id, windowsSnapshot);

@@ -1,19 +1,28 @@
 import { addEmailContextMessage } from './chat-rendering.js';
 
+/** @import { ComposerChatInstance } from './composer-chat.js' */
+/** @typedef {{ contextId: unknown, contextForAI?: unknown, subject?: unknown, from?: unknown, date?: unknown, dateIso?: unknown, parsedMarkdown?: unknown, parsedPlain?: unknown }} ParsedChatEmail */
+/** @typedef {{ type?: unknown, phase?: unknown, displayLabel?: unknown }} ReasoningEvent */
+
+/** @param {ComposerChatInstance} chat */
 export function initializeEventListeners(chat) {
-    chat.sendButton?.addEventListener('click', () => chat.sendMessage());
+    chat.sendButton?.addEventListener('click', () => void chat.sendMessage());
     chat.messageInput?.addEventListener('keypress', (event) => {
         if (event.key === 'Enter' && !event.shiftKey) {
             event.preventDefault();
-            chat.sendMessage();
+            void chat.sendMessage();
         }
     });
 
     if (chat.fileInput && window.Composer?.FileUploadHandler) {
+        const dropArea = chat.fileDropArea || document.getElementById('inlineUploadButton');
+        if (!dropArea || !(chat.fileInput instanceof HTMLInputElement)) {
+            throw new Error('Composer chat upload controls are missing');
+        }
         new window.Composer.FileUploadHandler({
-            dropArea: chat.fileDropArea || document.getElementById('inlineUploadButton'),
+            dropArea,
             fileInput: chat.fileInput,
-            onFileSelected: (file) => handleFileUpload(chat, file),
+            onFileSelected: (file) => void handleFileUpload(chat, file),
             validExtensions: ['.eml', '.msg', '.txt']
         });
     }
@@ -24,6 +33,7 @@ export function initializeEventListeners(chat) {
     resetReasoningState(chat);
 }
 
+/** @param {ComposerChatInstance} chat */
 function initializeThinkingDropdown(chat) {
     const button = document.getElementById('thinkingMenuButton');
     const menu = document.getElementById('thinkingMenu');
@@ -32,6 +42,7 @@ function initializeThinkingDropdown(chat) {
         return;
     }
 
+    /** @param {boolean} open */
     const setOpen = (open) => {
         if (open) {
             const rect = button.getBoundingClientRect();
@@ -50,7 +61,11 @@ function initializeThinkingDropdown(chat) {
             menu.classList.add('hidden');
         }
         button.setAttribute('aria-expanded', String(open));
-        button.querySelector('svg').style.transform = open ? 'rotate(180deg)' : 'rotate(0)';
+        const chevron = button.querySelector('svg');
+        if (!chevron) {
+            throw new Error('Composer thinking menu chevron is missing');
+        }
+        chevron.style.transform = open ? 'rotate(180deg)' : 'rotate(0)';
     };
 
     button.addEventListener('click', (event) => {
@@ -58,7 +73,8 @@ function initializeThinkingDropdown(chat) {
         setOpen(button.getAttribute('aria-expanded') !== 'true');
     });
     document.addEventListener('click', (event) => {
-        if (!menu.contains(event.target) && !button.contains(event.target)) {
+        const target = event.target instanceof Node ? event.target : null;
+        if (!menu.contains(target) && !button.contains(target)) {
             setOpen(false);
         }
     });
@@ -91,6 +107,7 @@ function initializeThinkingDropdown(chat) {
     chat.refreshThinkingMenuLabel();
 }
 
+/** @param {ComposerChatInstance} chat */
 function initializeJsonToggle(chat) {
     if (!chat.jsonToggleButton) {
         return;
@@ -105,14 +122,15 @@ function initializeJsonToggle(chat) {
     updateJsonToggleButton(chat);
 }
 
+/** @param {ComposerChatInstance} chat */
 function updateJsonToggleButton(chat) {
     if (!chat.jsonToggleButton) {
         return;
     }
     const isOn = Boolean(chat.jsonOutput);
     chat.jsonToggleButton.textContent = isOn ? 'JSON Output: On' : 'JSON Output: Off';
-    const enabledClasses = ['bg-slate-900', 'text-white', 'border-slate-900'];
-    const disabledClasses = ['bg-white', 'text-slate-700', 'border-slate-300'];
+    const enabledClasses = /** @type {const} */ (['bg-slate-900', 'text-white', 'border-slate-900']);
+    const disabledClasses = /** @type {const} */ (['bg-white', 'text-slate-700', 'border-slate-300']);
     chat.jsonToggleButton.classList.toggle(enabledClasses[0], isOn);
     chat.jsonToggleButton.classList.toggle(enabledClasses[1], isOn);
     chat.jsonToggleButton.classList.toggle(enabledClasses[2], isOn);
@@ -121,11 +139,20 @@ function updateJsonToggleButton(chat) {
     chat.jsonToggleButton.classList.toggle(disabledClasses[2], !isOn);
 }
 
+/** @param {ComposerChatInstance} chat @param {File} file */
 async function handleFileUpload(chat, file) {
     showUploadStatus(chat, '<div class="upload-status upload-status--info">Uploading and parsing file...</div>');
+    const composer = window.Composer;
+    if (!composer) throw new Error('Chat formatting is unavailable.');
     try {
-        const parsedEmail = await window.Composer.parseEmailFile(file, chat.config.uiNonce);
-        if (!parsedEmail.contextId) {
+        if (!composer.parseEmailFile) {
+            throw new Error('The chat file parser is unavailable.');
+        }
+        const parsedEmail = await composer.parseEmailFile(file, chat.config.uiNonce);
+        if (parsedEmail == null) {
+            throw new Error('The server did not return a parsed email.');
+        }
+        if (typeof parsedEmail !== 'object' || !('contextId' in parsedEmail) || !parsedEmail.contextId) {
             throw new Error('Server did not provide a contextId for the uploaded file');
         }
         chat.currentEmailContext = parsedEmail;
@@ -133,12 +160,14 @@ async function handleFileUpload(chat, file) {
         enableChat(chat);
         addEmailContextMessage(chat, parsedEmail);
     } catch (error) {
-        const message = window.Composer.escapeHtml(String(error?.message || 'Unknown error'));
+        const uploadError = error instanceof Error || error instanceof DOMException ? error.message : undefined;
+        const message = composer.escapeHtml(uploadError || 'Unknown error');
         showUploadStatus(chat, '<div class="upload-status upload-status--error">Failed to upload file: ' + message + '</div>');
     }
     enableChat(chat);
 }
 
+/** @param {ComposerChatInstance} chat @param {string} html */
 function showUploadStatus(chat, html) {
     if (!chat.uploadStatus) {
         return;
@@ -147,6 +176,7 @@ function showUploadStatus(chat, html) {
     chat.uploadStatus.classList.toggle('hidden', !html);
 }
 
+/** @param {ComposerChatInstance} chat @param {string | null} selectedEffort */
 function updateThinkingMode(chat, selectedEffort) {
     const disabledEffort = chat.config.disabledReasoningEffort;
     const normalizedEffort = (selectedEffort || disabledEffort).toLowerCase();
@@ -159,6 +189,7 @@ function updateThinkingMode(chat, selectedEffort) {
     }
 }
 
+/** @param {ComposerChatInstance} chat */
 export function updateThinkingControls(chat) {
     const enabled = !chat.messageInput?.disabled;
     chat.refreshThinkingMenuLabel();
@@ -170,6 +201,7 @@ export function updateThinkingControls(chat) {
     }
 }
 
+/** @param {ComposerChatInstance} chat */
 function enableChat(chat) {
     chat.messageInput.disabled = false;
     chat.sendButton.disabled = false;
@@ -177,8 +209,10 @@ function enableChat(chat) {
     updateThinkingControls(chat);
 }
 
+/** @param {ComposerChatInstance} chat @param {string} message @param {boolean} jsonOutput */
 export function buildChatPayload(chat, message, jsonOutput) {
     const contextId = chat.currentEmailContext?.contextId || null;
+    /** @type {{ message: string, conversationId: ComposerChatInstance['conversationId'], maxResults: number, contextId: ParsedChatEmail['contextId'], jsonOutput: boolean, thinkingEnabled?: boolean, thinkingLevel?: string, emailContext?: ParsedChatEmail['contextForAI'] }} */
     const payload = {
         message,
         conversationId: chat.conversationId,
@@ -194,41 +228,51 @@ export function buildChatPayload(chat, message, jsonOutput) {
     }
     const rawContext = chat.currentEmailContext?.contextForAI;
     if (contextId && rawContext) {
-        payload.emailContext = rawContext.length > chat.maxEmailContextChars
-            ? rawContext.slice(0, chat.maxEmailContextChars)
-            : rawContext;
+        if (typeof rawContext === 'string' || Array.isArray(rawContext)) {
+            /** @type {string | unknown[]} */
+            const context = rawContext;
+            payload.emailContext = context.length > chat.maxEmailContextChars
+                ? context.slice(0, chat.maxEmailContextChars) : context;
+        } else if (typeof rawContext === 'object' && 'length' in rawContext &&
+            Number(rawContext.length) > chat.maxEmailContextChars) {
+            throw new Error('The email context cannot be shortened.');
+        } else {
+            payload.emailContext = rawContext;
+        }
     }
     return payload;
 }
 
+/** @param {ComposerChatInstance} chat @param {ReasoningEvent | null} message */
 export function updateStreamState(chat, message) {
     if (!message?.type || !message.phase) {
         return;
     }
-    chat.streamState.thinking = {
-        active: true,
-        phase: String(message.phase).toLowerCase(),
-        lastType: String(message.type).toUpperCase(),
-        message
-    };
+    chat.thinkingActive = true;
     renderThinkingStatus(chat, message);
 }
 
+/** @param {ComposerChatInstance} chat @param {ReasoningEvent} [message] */
 function renderThinkingStatus(chat, message = {}) {
     if (!chat.thinkingStatus) {
         return;
     }
-    if (!chat.streamState.thinking?.active) {
+    if (!chat.thinkingActive) {
         chat.thinkingStatus.textContent = chat.thinkingEnabled === false
             ? 'Thinking disabled for faster responses.'
             : 'Using the default reasoning effort.';
         return;
     }
-    chat.thinkingStatus.textContent = (message.displayLabel || 'Reasoning…').trim();
+    const label = message.displayLabel || 'Reasoning…';
+    if (typeof label !== 'string') {
+        throw new Error('Composer reasoning label is not text');
+    }
+    chat.thinkingStatus.textContent = label.trim();
 }
 
+/** @param {ComposerChatInstance} chat */
 export function resetReasoningState(chat) {
-    chat.streamState.thinking = { active: false, phase: 'idle', lastType: null, message: null };
+    chat.thinkingActive = false;
     if (chat.thinkingStatus) {
         chat.thinkingStatus.textContent = chat.thinkingEnabled === false
             ? 'Thinking disabled for faster responses.'

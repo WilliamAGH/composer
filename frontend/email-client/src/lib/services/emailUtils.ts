@@ -78,7 +78,7 @@ export function parseSubjectAndBody(text: string | null | undefined) {
   if (!text || !text.trim()) return { subject: "", body: "" };
   const trimmed = text.trim();
   const match = trimmed.match(/^Subject:\s*(.+?)$/m);
-  if (match) {
+  if (match?.[1]) {
     const subject = match[1].trim();
     const bodyStart = trimmed.indexOf(match[0]) + match[0].length;
     const body = trimmed

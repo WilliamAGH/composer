@@ -1,9 +1,10 @@
 <!-- Semi-transparent overlay that closes the mailbox drawer when users click outside. -->
-<script>
+<script lang="ts">
+  // @ts-check
   import { createEventDispatcher } from 'svelte';
 
-  const dispatch = createEventDispatcher();
-  export let onClose = null;
+  const dispatch = createEventDispatcher<{ close: null }>();
+  export let onClose: (() => void) | null = null;
 
   function emitClose() {
     dispatch('close');

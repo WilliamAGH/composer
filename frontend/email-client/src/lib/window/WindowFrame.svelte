@@ -1,4 +1,5 @@
-<script>
+<script lang="ts">
+  // @ts-check
   import { createEventDispatcher } from 'svelte';
   import WindowActionControls from './WindowActionControls.svelte';
   import { isMobile, isTablet, viewport } from '../viewportState';
@@ -16,9 +17,9 @@
   export let offsetIndex = 0;
   export let allowMaximize = true;
   export let maximized = false;
-  export let maximizedAnchorBounds = null;
+  export let maximizedAnchorBounds: Pick<DOMRectReadOnly, 'top' | 'right' | 'bottom' | 'left'> | null = null;
 
-  const dispatch = createEventDispatcher();
+  const dispatch = createEventDispatcher<{ toggleMinimize: null; close: null; toggleMaximize: null }>();
   $: mobile = $isMobile;
   $: tablet = $isTablet;
   $: viewportType = $viewport;

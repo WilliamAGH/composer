@@ -23,7 +23,7 @@ export const MailboxStateSnapshotSchema = z
     emails: z.array(EmailMessageSchema).optional(),
   })
   .refine((data) => data.messages !== undefined || data.emails !== undefined, {
-    message: "Expected messages or emails in mailbox snapshot",
+    error: "Expected messages or emails in mailbox snapshot",
   });
 
 export type MailboxStateSnapshot = z.infer<typeof MailboxStateSnapshotSchema>;
@@ -48,7 +48,7 @@ export const MessageMoveResultSchema = z
     emails: z.array(EmailMessageSchema).optional(),
   })
   .refine((data) => data.messages !== undefined || data.emails !== undefined, {
-    message: "Expected messages or emails in message move result",
+    error: "Expected messages or emails in message move result",
   });
 
 export type MessageMoveResult = z.infer<typeof MessageMoveResultSchema>;

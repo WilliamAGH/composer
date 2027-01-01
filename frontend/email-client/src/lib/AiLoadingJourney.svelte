@@ -1,7 +1,10 @@
 <script>
+  // @ts-check
   import { Loader2 } from 'lucide-svelte';
 
+  /** @type {readonly import('./aiJourney').JourneyStep[]} */
   export let steps = [];
+  /** @type {import('./aiJourney').AiJourneyEvent | null} */
   export let activeStepId = null;
   export let headline = 'Working on your request';
   export let subhead = 'Composer assistant';

@@ -3,11 +3,12 @@
   Catches render errors in child components and surfaces them via the error store.
 -->
 <script>
+  // @ts-check
   import { setFatalError } from '../stores/errorStore';
 
   /**
    * Handler called when a child component throws during render.
-   * @param error - The error that was thrown
+   * @param {unknown} error - The error that was thrown
    */
   function handleError(error) {
     const message = error instanceof Error ? error.message : 'A component failed to render';

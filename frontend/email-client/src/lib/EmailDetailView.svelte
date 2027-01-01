@@ -1,17 +1,22 @@
 <script>
+  // @ts-check
   import EmailIframe from './EmailIframe.svelte';
   import { sanitizeHtml } from './services/sanitizeHtml';
 
   /**
    * Renders the selected email body (iframe vs markdown) with responsive padding. Extracted to keep the
    * main App component focused on data orchestration.
+   * @type {import('./services/emailUtils').FrontendEmailMessage | null}
    */
   export let email = null;
   export let mobile = false;
   export let tablet = false;
   export let desktop = false;
   export let wide = false;
-  /** Required: must sanitize input before returning HTML for {@html} rendering */
+  /**
+   * Required: must sanitize input before returning HTML for {@html} rendering
+   * @type {typeof import('./services/emailFormatting').renderMarkdownContent}
+   */
   export let renderMarkdownFn = (value) => value ?? '';
 
   $: markdownSource = email ? (email.contentMarkdown || email.contentText || '') : '';

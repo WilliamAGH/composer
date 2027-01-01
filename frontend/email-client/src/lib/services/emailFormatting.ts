@@ -7,9 +7,21 @@ const isNil = (value: unknown): value is null | undefined => value === null || v
 declare global {
   interface Window {
     Composer?: {
-      escapeHtml?: (value: string) => string;
-      renderMarkdown?: (value: string) => string;
+      escapeHtml: (text: unknown) => string;
+      renderMarkdown: (markdown: string) => string;
+      formatFileSize?: (bytes: number) => string;
+      parseEmailFile?: (file: File, uiNonce?: string | null) => Promise<unknown>;
+      FileUploadHandler?: new (options: {
+        dropArea: HTMLElement;
+        fileInput: HTMLInputElement;
+        onFileSelected?: (file: File) => void;
+        validExtensions?: string[];
+        validMimeTypes?: string[];
+      }) => { handleFile(file: File): void };
     };
+    ComposerChatConfig?: import("../../../../../src/main/resources/static/js/chat/composer-chat.js").ComposerChatConfig;
+    EmailRenderer?: typeof import("../../../../../src/main/resources/static/js/email-renderer.js");
+    __EMAIL_RENDERER_DEBUG__?: { timestamp: number; length: number; preview: string }[];
   }
 }
 

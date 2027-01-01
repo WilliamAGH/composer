@@ -3,12 +3,19 @@
   "extends": "@tsconfig/svelte/tsconfig.json",
   "compilerOptions": {
     "allowJs": true,
-    "checkJs": false,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
     "isolatedModules": true,
     "moduleResolution": "bundler",
     "module": "esnext",
     "target": "esnext",
-    "types": ["svelte"],
+    "types": ["svelte", "node", "vite/client"],
     "verbatimModuleSyntax": true
   },
   "include": [
@@ -16,10 +23,14 @@
     "src/**/*.svelte",
     "src/**/*.js",
     "src/**/*.d.ts",
-    "vite.config.ts"
+    "vite.config.ts",
+    "svelte.config.js",
+    "postcss.config.cjs",
+    "tailwind.config.cjs",
+    "../../src/main/resources/static/js/**/*.js"
   ],
   "exclude": [
-    "node_modules/**",
-    "dist/**"
+    "node_modules/**", // Vendored npm dependencies.
+    "dist/**" // Generated Vite output.
   ]
 }

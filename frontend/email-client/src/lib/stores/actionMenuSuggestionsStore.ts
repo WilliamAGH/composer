@@ -112,8 +112,14 @@ export function createActionMenuSuggestionsStore({
     const jsonBlock = extractJsonBlock(raw || fallbackHtml);
     if (!jsonBlock) return { success: true, options: [] };
     try {
-      const parsed = JSON.parse(jsonBlock);
-      const actions: unknown[] = Array.isArray(parsed?.options) ? parsed.options : [];
+      const parsedResponse: unknown = JSON.parse(jsonBlock);
+      const actions: unknown[] =
+        typeof parsedResponse === "object" &&
+        parsedResponse !== null &&
+        "options" in parsedResponse &&
+        Array.isArray(parsedResponse.options)
+          ? parsedResponse.options
+          : [];
       const options = actions
         .map(sanitizeOption)
         .filter((option): option is GeneratedActionMenuOption => option !== null)

@@ -1,13 +1,14 @@
 <!-- Shared Coming Soon dialog so new surfaces can reuse consistent messaging. -->
-<script>
+<script lang="ts">
+  // @ts-check
   import { Sparkles } from 'lucide-svelte';
   import { createEventDispatcher } from 'svelte';
 
   export let open = false;
   export let sourceLabel = 'This feature';
-  export let onCloseCallback = null;
+  export let onCloseCallback: (() => void) | null = null;
 
-  const dispatch = createEventDispatcher();
+  const dispatch = createEventDispatcher<{ close: null }>();
 
   function close() {
     dispatch('close');

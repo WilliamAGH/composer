@@ -153,7 +153,16 @@ function buildState(queries: MediaQueryMap): ViewportSnapshot {
   };
 }
 
-function registerMediaQueryListener(mql: MediaQueryList | null | undefined, handler: () => void) {
+type ListenerOnlyMediaQuery = {
+  addEventListener?: undefined;
+  addListener(listener: () => void): void;
+  removeListener(listener: () => void): void;
+};
+
+function registerMediaQueryListener(
+  mql: MediaQueryList | ListenerOnlyMediaQuery | null | undefined,
+  handler: () => void,
+) {
   if (!mql) return () => {};
   const listener = () => handler();
   if (typeof mql.addEventListener === "function") {

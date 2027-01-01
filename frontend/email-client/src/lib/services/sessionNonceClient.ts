@@ -135,46 +135,6 @@ async function fetchWithNonce(url: string, init: JsonRequestInit = {}, allowRetr
 }
 
 /**
- * POST helper that JSON-serializes the body and retries once when the nonce expires.
- * @deprecated Use postJsonValidated with a Zod schema for type-safe responses.
- */
-export async function postJsonWithNonce<T>(
-  url: string,
-  body?: unknown,
-  init: JsonRequestInit = {},
-) {
-  const response = await fetchWithNonce(url, {
-    ...init,
-    method: "POST",
-    body: JSON.stringify(body ?? null),
-  });
-  const responsePayload = await response.json().catch(() => null);
-  if (!response.ok) {
-    throw new Error(
-      (responsePayload && (responsePayload.message || responsePayload.error)) ||
-        `HTTP ${response.status}`,
-    );
-  }
-  return responsePayload as T;
-}
-
-/**
- * GET helper used by heartbeat endpoints.
- * @deprecated Use getJsonValidated with a Zod schema for type-safe responses.
- */
-export async function getJsonWithNonce<T>(url: string, init: JsonRequestInit = {}) {
-  const response = await fetchWithNonce(url, { ...init, method: "GET" });
-  const responsePayload = await response.json().catch(() => null);
-  if (!response.ok) {
-    throw new Error(
-      (responsePayload && (responsePayload.message || responsePayload.error)) ||
-        `HTTP ${response.status}`,
-    );
-  }
-  return responsePayload as T;
-}
-
-/**
  * Type-safe POST helper with Zod validation. Logs failures with full context.
  * Returns discriminated union - callers MUST check success before accessing data.
  * Throws on non-OK HTTP responses (via extractErrorMessage).

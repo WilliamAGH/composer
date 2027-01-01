@@ -19,7 +19,7 @@ export type JourneyStep = {
   id: AiJourneyEvent;
   icon: JourneyIconToken;
   title: string;
-  detail?: string;
+  detail?: string | undefined;
   sourceOfTruth: string;
 };
 
