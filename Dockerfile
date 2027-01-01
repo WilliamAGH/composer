@@ -13,36 +13,27 @@ ARG NODE_IMAGE=public.ecr.aws/docker/library/node:24.22.1-bookworm-slim
 # ================================
 FROM ${NODE_IMAGE} AS fe_builder
 USER root
-WORKDIR /workspace
+WORKDIR /workspace/frontend/email-client
 
 # Upgrade npm to match the version used to generate the lock file
 RUN npm install -g npm@12
 
 # Copy package files explicitly (glob patterns can fail in some Docker contexts)
-COPY frontend/email-client/package.json frontend/email-client/package.json
-COPY frontend/email-client/package-lock.json frontend/email-client/package-lock.json
-COPY frontend/email-client/patches frontend/email-client/patches
+COPY frontend/email-client/package.json frontend/email-client/package-lock.json ./
+COPY frontend/email-client/patches ./patches
 
 # Install dependencies with cache mount for faster rebuilds
-RUN --mount=type=cache,target=/root/.npm \
-    cd frontend/email-client && npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci
 
-# Copy entire repo so Vite outDir relative path resolves to src/main/resources/static/...
-COPY . .
-WORKDIR /workspace/frontend/email-client
+# Copy only the frontend project so backend edits keep this stage cached
+COPY frontend/email-client/ ./
 
-# Build frontend
-RUN npm run build && \
+# Ensure Vite outDir parent exists, then build and verify bundle output
+RUN mkdir -p ../../src/main/resources/static/app/email-client && \
+    npm run build && \
     echo "Verifying frontend build output..." && \
-    if [ ! -d ../../src/main/resources/static/app/email-client ]; then \
-        echo "ERROR: Frontend build output directory missing - check npm build logs"; \
-        exit 1; \
-    elif [ ! -f ../../src/main/resources/static/app/email-client/email-client.js ]; then \
-        echo "ERROR: Frontend build succeeded but output path mismatch - email-client.js not found in expected directory"; \
-        exit 1; \
-    else \
-        ls -la ../../src/main/resources/static/app/email-client/; \
-    fi
+    test -f ../../src/main/resources/static/app/email-client/email-client.js && \
+    ls -la ../../src/main/resources/static/app/email-client/
 
 # ================================
 # 2) BACKEND BUILD STAGE (Spring Boot)
@@ -50,24 +41,17 @@ RUN npm run build && \
 FROM ${BUILD_IMAGE} AS builder
 WORKDIR /workspace
 
-# 1. Gradle wrapper (rarely changes)
-COPY gradlew .
+# Gradle wrapper and build config (rarely change)
+COPY gradlew build.gradle.kts settings.gradle.kts gradle.properties ./
 COPY gradle/ gradle/
-RUN chmod +x gradlew
 
-# 2. Build configuration (changes occasionally)
-COPY build.gradle.kts settings.gradle.kts gradle.properties ./
-
-# 3. Download dependencies with cache mount
-RUN --mount=type=cache,target=/root/.gradle \
-    ./gradlew dependencies --no-daemon --quiet
-
-# 4. Copy source and frontend assets
-COPY src src
+# Copy main source and built frontend assets
+COPY src/main src/main
 COPY --from=fe_builder /workspace/src/main/resources/static/app/email-client /workspace/src/main/resources/static/app/email-client
 
-# 5. Build JAR with cache mount
+# Build JAR with cache mount (avoids resolving test and linter deps)
 RUN --mount=type=cache,target=/root/.gradle \
+    chmod +x gradlew && \
     echo "Verifying frontend assets before Gradle build..." && \
     ls -la /workspace/src/main/resources/static/app/email-client/ && \
     ./gradlew bootJar --no-daemon -x test
@@ -77,32 +61,25 @@ RUN --mount=type=cache,target=/root/.gradle \
 # ================================
 FROM ${BASE_IMAGE} AS runtime
 
-# 1. System packages (never changes) - FIRST for maximum cache reuse
+# Install runtime dependencies and create non-root user in a single layer
 RUN apt-get update && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/*
-
-# 2. Create non-root user (never changes)
-RUN groupadd --system app \
-    && useradd --uid 10001 --gid app --home-dir /app --no-create-home --shell /usr/sbin/nologin app
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system app \
+    && useradd --uid 10001 --gid app --home-dir /app --no-create-home --shell /usr/sbin/nologin app \
+    && mkdir -p /app \
+    && chown app:app /app
 
 WORKDIR /app
 
-# 3. Static data (rarely changes)
-COPY data /app/data
+ENV SPRING_PROFILES_ACTIVE=prod \
+    PORT=8090 \
+    JAVA_OPTS=""
 
-# 4. Environment (rarely changes)
-ENV SPRING_PROFILES_ACTIVE=prod
-ENV PORT=8090
-ENV JAVA_OPTS=""
+# Copy runtime assets with final ownership to avoid a full overlayfs chown copy-up
+COPY --chown=app:app data /app/data
+COPY --chown=app:app --from=builder /workspace/build/libs/*.jar /app/app.jar
+COPY --chown=app:app --from=builder /workspace/src/main/resources/static /app/static
 
-# 5. Application JAR (changes every build) - LAST for optimal caching
-COPY --from=builder /workspace/build/libs/*.jar /app/app.jar
-
-# 6. Copy static assets (also present inside the JAR) for optional external serving
-COPY --from=builder /workspace/src/main/resources/static /app/static
-
-# 7. Finalize permissions
-RUN chown -R app:app /app
 USER app
 
 EXPOSE 8090

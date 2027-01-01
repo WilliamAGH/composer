@@ -1,0 +1,55 @@
+# Version control, CI, and local worktrees
+.git
+.github
+.config
+.worktrees
+
+# Local builds, caches, and IDE state
+.gradle
+build
+out
+bin
+tmp
+.idea
+.vscode
+.zed
+.claude
+.DS_Store
+
+# Documentation, scripts, and non-runtime root files
+/*.md
+config
+docs
+dogfood-output
+scripts
+gradlew.bat
+deploy.sh
+Makefile
+Dockerfile
+.dockerignore
+sgconfig.yml
+spotbugs-exclude.xml
+.editorconfig
+.gitignore
+.nvmrc
+
+# Secrets and local environment overrides
+.env
+.env.*
+**/.env
+**/.env.*
+application-local.properties
+
+# Tests and non-build frontend files
+src/test
+src/main/resources/static/app/email-client
+frontend/email-client/node_modules
+frontend/email-client/dist
+frontend/email-client/.vite
+frontend/email-client/src/generated
+frontend/email-client/rules
+frontend/email-client/scripts
+frontend/email-client/.depcheckrc.json
+frontend/email-client/.oxlintrc.json
+frontend/email-client/.stylelintrc.json
+frontend/email-client/sgconfig.yml
