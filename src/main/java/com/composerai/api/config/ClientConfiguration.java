@@ -7,13 +7,13 @@ import com.openai.core.Timeout;
 import io.qdrant.client.QdrantClient;
 import io.qdrant.client.QdrantGrpcClient;
 import java.time.Duration;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-@Slf4j
 @Configuration
 @EnableConfigurationProperties({
     OpenAiProperties.class,
@@ -22,6 +22,8 @@ import org.springframework.context.annotation.Configuration;
     AiFunctionCatalogProperties.class
 })
 public class ClientConfiguration {
+
+    private static final Logger log = LoggerFactory.getLogger(ClientConfiguration.class);
 
     private String resolveApiKey(OpenAiProperties openAiProperties) {
         String apiKey = openAiProperties.getApi().getKey();
@@ -112,8 +114,12 @@ public class ClientConfiguration {
 
     @Bean(destroyMethod = "close")
     public QdrantClient qdrantClient(QdrantProperties qdrantProperties) {
+        // The startup version handshake only makes sense when a Qdrant server is expected to answer.
         QdrantGrpcClient.Builder builder = QdrantGrpcClient.newBuilder(
-                qdrantProperties.getHost(), qdrantProperties.getPort(), qdrantProperties.isUseTls());
+                qdrantProperties.getHost(),
+                qdrantProperties.getPort(),
+                qdrantProperties.isUseTls(),
+                qdrantProperties.isEnabled());
 
         // Attach API key if provided
         String apiKey = qdrantProperties.getApiKey();

@@ -2,6 +2,7 @@ package com.composerai.api.adapters.in.web;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -10,6 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ch.qos.logback.classic.Level;
 import com.composerai.api.ai.AiFunctionCatalogHelper;
 import com.composerai.api.application.dto.ChatRequest;
 import com.composerai.api.application.usecase.chat.ChatStreamCallbacks;
@@ -19,7 +21,7 @@ import com.composerai.api.config.AiFunctionCatalogProperties;
 import com.composerai.api.controller.SystemController;
 import com.composerai.api.domain.model.ReasoningEffortLevel;
 import com.composerai.api.dto.ChatResponse;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.composerai.api.testsupport.LogCapture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ScheduledExecutorService;
 import org.junit.jupiter.api.Test;
@@ -27,13 +29,14 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.json.JsonMapper;
 
 @WebMvcTest({ChatController.class, SystemController.class})
 @Import(ChatControllerIT.TestConfig.class)
@@ -50,7 +53,7 @@ class ChatControllerIT {
     private MockMvc mockMvc;
 
     @Autowired
-    private ObjectMapper objectMapper;
+    private JsonMapper objectMapper;
 
     @MockitoBean
     private ExecuteChatUseCase executeChatUseCase;
@@ -270,12 +273,16 @@ class ChatControllerIT {
 
         ChatRequest request = new ChatRequest("Summarize", null, 5);
 
-        mockMvc.perform(post(CHAT_ENDPOINT + "/stream")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("event:error")))
-                .andExpect(content().string(containsString("reasoning effort is not supported")));
+        try (LogCapture controllerLog = LogCapture.of(ChatController.class)) {
+            mockMvc.perform(post(CHAT_ENDPOINT + "/stream")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(request)))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("event:error")))
+                    .andExpect(content().string(containsString("reasoning effort is not supported")));
+
+            assertEquals(1, controllerLog.events(Level.WARN).size());
+        }
     }
 
     @TestConfiguration

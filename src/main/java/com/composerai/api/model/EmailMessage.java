@@ -1,16 +1,18 @@
 package com.composerai.api.model;
 
 import com.composerai.api.util.StringUtils;
+import com.fasterxml.jackson.annotation.JsonAutoDetect;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import lombok.Getter;
 
-@Getter
+@JsonAutoDetect(
+        fieldVisibility = JsonAutoDetect.Visibility.ANY,
+        getterVisibility = JsonAutoDetect.Visibility.NONE,
+        isGetterVisibility = JsonAutoDetect.Visibility.NONE)
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class EmailMessage {
 
@@ -22,6 +24,8 @@ public class EmailMessage {
     private static final String FALLBACK_RECIPIENT_EMAIL = "user@example.com";
 
     private static final String FALLBACK_RECIPIENT_NAME = "InboxAI User";
+    private static final int PREVIEW_MAX_LENGTH = 180;
+    private static final String PREVIEW_ELLIPSIS = "...";
 
     private final String id;
     private final String contextId;
@@ -94,29 +98,6 @@ public class EmailMessage {
 
     public Builder toBuilder() {
         return new Builder(this);
-    }
-
-    public EmailMessage withSummary(String summary) {
-        return this.toBuilder().llmSummary(summary).build();
-    }
-
-    public EmailMessage markRead(boolean readValue) {
-        return this.toBuilder().read(readValue).build();
-    }
-
-    public EmailMessage markStarred(boolean starredValue) {
-        return this.toBuilder().starred(starredValue).build();
-    }
-
-    public OffsetDateTime receivedAt() {
-        if (receivedTimestampIso == null || receivedTimestampIso.isBlank()) {
-            return null;
-        }
-        try {
-            return OffsetDateTime.parse(receivedTimestampIso.trim());
-        } catch (Exception ignore) {
-            return null;
-        }
     }
 
     public String id() {
@@ -473,10 +454,10 @@ public class EmailMessage {
             return "";
         }
         String normalized = value.strip();
-        if (normalized.length() <= 180) {
+        if (normalized.length() <= PREVIEW_MAX_LENGTH) {
             return normalized;
         }
-        return normalized.substring(0, Math.min(normalized.length(), 177)) + "...";
+        return normalized.substring(0, PREVIEW_MAX_LENGTH - PREVIEW_ELLIPSIS.length()) + PREVIEW_ELLIPSIS;
     }
 
     private static String normalizeUrl(String candidate) {

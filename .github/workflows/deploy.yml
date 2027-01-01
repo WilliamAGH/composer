@@ -1,0 +1,45 @@
+name: deploy
+
+on:
+  push:
+    branches:
+      - dev
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # actions/checkout runs `git init`; naming the initial branch removes git's default-branch hint.
+      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_KEY_0: init.defaultBranch
+      GIT_CONFIG_VALUE_0: dev
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Deploy via Dokploy Git source
+        env:
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          CF_ACCESS_DOKPLOY_CLIENT_ID: ${{ secrets.CF_ACCESS_DOKPLOY_CLIENT_ID }}
+          CF_ACCESS_DOKPLOY_CLIENT_SECRET: ${{ secrets.CF_ACCESS_DOKPLOY_CLIENT_SECRET }}
+          DOKPLOY_APPLICATION_ID: ${{ github.ref_name == 'main' && secrets.DOKPLOY_APPLICATION_ID_PROD || secrets.DOKPLOY_APPLICATION_ID_DEV }}
+          # Development ingress is access-restricted; Swarm readiness gates rollout.
+          HEALTH_URL: ${{ github.ref_name == 'main' && 'https://composer.email/actuator/health' || '' }}
+        run: |
+          set -euo pipefail
+          bash scripts/deploy-dokploy.sh "${HEALTH_URL}"

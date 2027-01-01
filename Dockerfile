@@ -16,11 +16,12 @@ USER root
 WORKDIR /workspace
 
 # Upgrade npm to match the version used to generate the lock file
-RUN npm install -g npm@11
+RUN npm install -g npm@12
 
 # Copy package files explicitly (glob patterns can fail in some Docker contexts)
 COPY frontend/email-client/package.json frontend/email-client/package.json
 COPY frontend/email-client/package-lock.json frontend/email-client/package-lock.json
+COPY frontend/email-client/patches frontend/email-client/patches
 
 # Install dependencies with cache mount for faster rebuilds
 RUN --mount=type=cache,target=/root/.npm \

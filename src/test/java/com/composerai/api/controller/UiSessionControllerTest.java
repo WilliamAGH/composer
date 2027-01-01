@@ -4,20 +4,22 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ch.qos.logback.classic.Level;
 import com.composerai.api.config.AiFunctionCatalogProperties;
 import com.composerai.api.config.AppProperties;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.composerai.api.testsupport.LogCapture;
 import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 @WebMvcTest(UiSessionController.class)
 @Import(UiSessionControllerTest.TestConfig.class)
@@ -27,7 +29,7 @@ class UiSessionControllerTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private ObjectMapper objectMapper;
+    private JsonMapper objectMapper;
 
     @Autowired
     private UiNonceService uiNonceService;
@@ -37,12 +39,17 @@ class UiSessionControllerTest {
     @Test
     void refreshNonce_returnsValue() throws Exception {
         MockHttpSession session = new MockHttpSession();
-        mockMvc.perform(post("/ui/session/nonce")
-                        .header("Origin", "http://localhost:8090")
-                        .header("X-UI-Request", "nonce-old")
-                        .session(session))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.uiNonce").isNotEmpty());
+        try (LogCapture controllerLog = LogCapture.of(UiSessionController.class)) {
+            mockMvc.perform(post("/ui/session/nonce")
+                            .header("Origin", "http://localhost:8090")
+                            .header("X-UI-Request", "nonce-old")
+                            .session(session))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.uiNonce").isNotEmpty());
+
+            org.junit.jupiter.api.Assertions.assertEquals(
+                    1, controllerLog.events(Level.WARN).size());
+        }
     }
 
     @Test
@@ -85,7 +92,7 @@ class UiSessionControllerTest {
                 .andExpect(status().isOk())
                 .andReturn();
         JsonNode bodyNode = objectMapper.readTree(mvcCall.getResponse().getContentAsString());
-        return bodyNode.path("uiNonce").asText();
+        return bodyNode.path("uiNonce").asString();
     }
 
     static class TestConfig {
